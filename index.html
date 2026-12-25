@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ソーシング手法提案</title>
-<meta name="claude:search" content="調達担当者向けのソーシング手法提案ツール。品目、予算、納期、候補の社数、現行契約を入力すると、相見積や RFP などの手法を第1案・第2案で示し、期間、依頼先の選び方、評価方法、根拠を返します。規程や過去案件のデータも編集できます。黒と白にミント色の入力欄がある画面です。見積方法の選定支援ツール。">
+<meta name="claude:search" content="調達担当者向けのソーシング手法提案ツール。品目、総額、期限、候補の社数、現行契約を入力すると、4つの問いで相見積や RFP などの手法を選び、第1案・第2案を日程、依頼先、評価方法、切替条件、法令の確認点つきで比べられます。総費用と配点の感度を計算する画面、規程や過去案件を編集する画面もあります。黒と白にミント色の入力欄です。見積方法の選定支援ツール。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;700&family=Space+Grotesk:wght@700&display=swap">
 <style>
@@ -70,67 +70,121 @@ fieldset{border:0;border-top:1px solid currentColor;margin:0;padding:12px 0 0;di
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
 .stack td,#answer .stack td,#list .stack td{display:flow-root;width:auto;border:0;padding:3px 0;padding-inline-start:6.5rem!important}
 .stack td::before{content:attr(data-l);float:inline-start;width:6rem;margin-inline-start:-6.5rem;font-size:13px;font-weight:400;color:var(--soft)}}
+#flow{list-style:none;margin:18px 0 0;padding:0;font-size:14px;border-top:1px solid var(--ink)}
+#flow li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line)}#flow small{color:var(--soft);font-size:13px;grid-column:1}
+#flow b.to{background:var(--mint);color:#000;padding:2px 8px;grid-column:1/-1;justify-self:start}
+#answer table:not(:first-of-type) td:first-child{width:14%}#answer table:not(:first-of-type) td{width:43%}
+#calc{padding:28px max(3vw,16px);max-width:1240px;margin:auto}#calc>*+*{margin-top:18px}#calc h2{font-size:26px}#calc h3{font-size:19px}
+#cform,.box{background:var(--field);color:var(--fieldink);padding:20px;display:grid;gap:14px;align-content:start}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}.pairbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.vrow{display:grid;grid-template-columns:2fr repeat(5,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:8px 0;border-top:1px solid currentColor}.vrow label{font-size:13px}
+#cout table{margin-top:14px}#cout td{font-variant-numeric:tabular-nums}.box p{margin:0;font-weight:600}
+@media(max-width:860px){.four,.vrow{grid-template-columns:repeat(2,minmax(0,1fr))}.pairbox{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
   <h1>ソーシング手法提案</h1>
-  <nav aria-label="画面"><a href="#plan-view">提案</a><a href="#data-view">データ</a></nav>
+  <nav aria-label="画面"><a href="#plan-view">提案</a><a href="#calc-view">評価の計算</a><a href="#data-view">データ</a></nav>
 </header>
 
 <main>
 <section id="plan" aria-label="提案">
   <form id="ask">
-    <div class="ex"><p class="note">テスト質問から入力する</p><div id="examples" class="ex"></div></div>
+    <div class="ex"><p class="note">テスト質問・ガイドの提案例から入力する</p><div id="examples" class="ex"></div></div>
     <fieldset><legend>案件</legend>
       <label>案件名<input id="title"></label>
       <div class="two">
         <label>品目<input id="item" required list="items"></label>
-        <label>カテゴリ<input id="category" list="cats"></label>
+        <label>品目の種類<select id="type"><option value="">不明</option><option>汎用品</option><option>加工部品</option><option>設備・工事</option><option>業務委託</option><option>システム</option></select></label>
         <label>数量<input id="qty" placeholder="例：200台"></label>
-        <label>予算（万円）<input id="budget" type="number" min="0" step="any" inputmode="decimal"></label>
-        <label>希望納期<input id="due" type="date"></label>
-        <label>仕様の固まり具合<select id="spec"><option value="">不明</option><option>標準品</option><option>一部調整あり</option><option>未確定</option></select></label>
-        <label>購入の頻度<select id="repeat"><option>今回だけ</option><option>繰り返し</option></select></label>
-        <label>特別な事情<select id="special"><option value="">なし</option><option value="1社限定">供給できるのが1社だけ</option><option value="緊急">災害・事故などの緊急</option></select></label>
+        <label>発注の頻度<select id="repeat"><option value="">今回だけ</option><option>繰り返し</option></select></label>
+        <label>総額（契約期間の合計、万円）<input id="budget" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>契約年数<input id="years" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label>使用開始日<input id="due" type="date"></label>
+        <label>導入・納入の期間（週）<input id="lead" type="number" min="0" step="1" inputmode="numeric"></label>
       </div>
-      <datalist id="items"></datalist><datalist id="cats"></datalist>
+      <datalist id="items"></datalist>
     </fieldset>
-    <fieldset><legend>候補の取引先</legend>
+    <fieldset><legend>手法を決める条件</legend>
       <div class="two">
-        <label>候補の社数<input id="vendors" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>候補の社数（期限内に対応できる会社）<input id="vendors" type="number" min="0" step="1" inputmode="numeric" placeholder="不明なら空欄"></label>
         <label>うち取引実績あり<input id="known" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>他社に渡せる仕様書<select id="spec"><option value="">不明</option><option value="確定">ある（仕様が確定）</option><option value="未確定">ない（仕様が未確定）</option></select></label>
+        <label>提案内容の差が成果を左右するか<select id="differ"><option value="">不明</option><option>はい</option><option>いいえ</option></select></label>
+        <label>数量や条件の調整余地<select id="adjust"><option value="">不明</option><option>あり</option><option>なし</option></select></label>
+        <label>失敗時の影響<select id="impact"><option value="">不明</option><option>小さい</option><option>中くらい</option><option>大きい</option></select></label>
       </div>
+      <label>競争にかけられない事情<select id="special"><option value="">なし</option><option value="1社限定">特許・認定などで供給できるのが1社だけ</option><option value="互換性">互換性があり、切替費用が削減額を上回る</option><option value="緊急">災害・設備停止で損害が拡大する</option><option value="応募なし">競争を試みたが有効な応募がなかった</option></select></label>
     </fieldset>
     <fieldset><legend>現行契約</legend>
       <label>現行の取引先<input id="incumbent" placeholder="なければ空欄"></label>
       <div class="two" id="contract">
-        <label>現行の金額（万円）<input id="currentAmount" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>現行の年額（万円）<input id="annual" type="number" min="0" step="any" inputmode="decimal"></label>
         <label>契約満了日<input id="contractEnd" type="date"></label>
         <label>自動更新<select id="auto"><option value="">不明</option><option>あり</option><option>なし</option></select></label>
-        <label>解約通知の期限（満了の何か月前）<input id="notice" type="number" min="0" max="24" step="1" inputmode="numeric"></label>
-        <label>切替の難しさ<select id="lockin"><option value="">不明</option><option>低い</option><option>中くらい</option><option>高い</option></select></label>
+        <label>解約予告（満了の何か月前）<input id="notice" type="number" min="0" max="24" step="1" inputmode="numeric" placeholder="不明なら空欄"></label>
+        <label>価格の据置年数<input id="frozen" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>切替費用（万円）<input id="switchCost" type="number" min="0" step="any" inputmode="decimal" placeholder="不明なら空欄"></label>
       </div>
     </fieldset>
+    <details id="more"><summary>委託先の規模・法令・需要（任意）</summary>
+      <div class="two">
+        <label class="wide">取引の種類（取適法）<select id="deal"><option value="">不明</option><option value="製造・修理・プログラム・運送など">製造、修理、プログラム作成、運送、倉庫保管、情報処理</option><option value="その他の情報成果物・役務">その他の情報成果物の作成、役務</option><option value="委託ではない">委託ではない購入</option></select></label>
+        <label>委託先の資本金（万円）<input id="sellerCapital" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>委託先の従業員数<input id="sellerStaff" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>従業員を使わない個人などか<select id="solo"><option value="">不明</option><option>はい</option><option>いいえ</option></select></label>
+        <label>建設工事に当たるか<select id="build"><option value="">不明</option><option>はい</option><option>いいえ</option></select></label>
+        <label>数量の増減幅（±%）<input id="demand" type="number" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <p class="note" style="margin-top:8px">自社の資本金・従業員数は「データ」の「自社の値」に入れます。</p>
+    </details>
     <label>要件・補足（任意）<textarea id="memo" rows="2"></textarea></label>
     <p class="note">要件・補足は AI の提案だけで使います。</p>
     <div class="row"><button class="main" id="go">手法を提案する</button><button type="button" id="ai" hidden>AI で提案を作る</button><button type="button" id="clear">入力を消す</button></div>
-    <p class="note" id="ainote" hidden>AI の提案では、入力内容と登録データ（規程、似た過去案件、手法・評価の型）を Claude API に送信します。</p>
+    <p class="note" id="ainote" hidden>AI の提案では、入力内容と登録データ（規程、似た過去案件、手法と配点の目安、自社の値）を Claude API に送信します。</p>
   </form>
   <div id="result">
-    <div class="row"><button id="copymd">提案をコピー</button></div>
+    <div class="row"><button id="copymd">提案をコピー</button><button id="copytb">比較表をコピー（Excel 用）</button></div>
     <p id="msg" role="status"></p>
-    <p class="note" id="sample" hidden>架空のサンプルデータを含みます。実務で使う前に、自社の規程と実績に置き換えてください。</p>
+    <p class="note" id="sample" hidden>規程と過去案件は架空のサンプルです。実務で使う前に、自社のものに置き換えてください。</p>
     <p id="expect" hidden></p>
+    <ol id="flow" aria-label="手法を決める4つの問い"></ol>
     <div id="bars" aria-label="期間の見込みと期限"></div>
     <article id="answer" aria-label="提案"></article>
     <details id="others"><summary>すべての手法の判定を見る</summary><div id="all"></div></details>
   </div>
 </section>
 
+<section id="calc" aria-label="評価の計算" hidden>
+  <h2>評価の計算</h2>
+  <p class="note">見積がそろったら、総費用と順位を確かめます。最初の値はガイドの架空の例です。入力はこのブラウザにだけ保存されます。</p>
+  <form id="cform">
+    <h3>総費用と総合点</h3>
+    <div class="four">
+      <label>比べる年数<input id="c-years" type="number" min="1" step="1"></label>
+      <label>価格の配点<input id="c-price" type="number" min="0" max="100" step="1"></label>
+      <label>価格点の付け方<select id="c-formula"><option value="比例">最低価格比例</option><option value="加算">予定価格基準（加算方式）</option><option value="除算">除算方式（技術点÷価格）</option></select></label>
+      <label id="c-planl">予定価格（万円）<input id="c-plan" type="number" min="1" step="any"></label>
+    </div>
+    <div id="vrows"></div>
+    <div class="row"><button type="button" id="vadd">取引先を追加</button><button type="button" id="vreset">例に戻す</button></div>
+  </form>
+  <div id="cout" role="status"></div>
+  <div class="pairbox">
+    <form class="box" id="bform"><h3>切替費用の回収</h3><div class="two">
+      <label>現行先の年額（万円）<input id="b-cur" type="number" min="0" step="any"></label><label>新規先の年額（万円）<input id="b-next" type="number" min="0" step="any"></label>
+      <label>切替費用（万円）<input id="b-cost" type="number" min="0" step="any"></label><label>契約年数<input id="b-years" type="number" min="1" step="any"></label></div><p id="bout" role="status"></p></form>
+    <form class="box" id="iform"><h3>指数による価格の検証</h3><div class="two">
+      <label>前回単価（円）<input id="i-last" type="number" min="0" step="any"></label><label>提示単価（円）<input id="i-now" type="number" min="0" step="any"></label>
+      <label>材料費の割合（%）<input id="i-ms" type="number" min="0" max="100" step="any"></label><label>材料の変化（%）<input id="i-mc" type="number" step="any"></label>
+      <label>労務費の割合（%）<input id="i-ls" type="number" min="0" max="100" step="any"></label><label>労務の変化（%）<input id="i-lc" type="number" step="any"></label></div><p id="iout" role="status"></p></form>
+  </div>
+</section>
+
 <section id="data" aria-label="データ" hidden>
   <h2>データ</h2>
-  <p class="note">最初から入っているのは動作確認用の架空のサンプルです。変更はこのブラウザにだけ保存されます。ほかの顧客企業の案件名・取引先名・金額は登録しないでください。</p>
+  <p class="note">規程と過去案件は動作確認用の架空のサンプルです。手法の型、配点、自社の値は「見積取得・選定手法の提案ガイド」の目安です。変更はこのブラウザにだけ保存されます。ほかの顧客企業の案件名・取引先名・金額は登録しないでください。</p>
   <div class="tabs" id="tabs"></div>
   <div class="row"><button class="main" id="add">追加する</button><button id="exp">JSON をコピー</button><button id="impb">JSON を読み込む</button><button id="reset">サンプルに戻す</button><button id="undo" hidden>元に戻す</button></div>
   <input type="file" id="imp" accept=".json,application/json" hidden>
